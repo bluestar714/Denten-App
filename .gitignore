@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+.DS_Store
+# ODPT トークンと SDK の場所
+local.properties
+# 最寄駅と個人利用の時刻表
+personal/
+apple/Local/
+xcuserdata/
