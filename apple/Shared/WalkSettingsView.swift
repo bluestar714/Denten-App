@@ -15,8 +15,9 @@ struct WalkSettingsView: View {
             Section {
                 step("道のりの倍率", FormatKt.decimal(v: w.detour, digits: 2) + "倍") { model.setWalk(detour: min(2, max(1, w.detour + 0.05 * $0))) }
             } footer: {
-                Text("直線距離の何倍歩くか。\(model.snapshot.plan.map { "今は駅まで約\(fmtDistance($0.walkMeters))として計算しています。" } ?? "")地図アプリの徒歩ルートと違う場合に合わせてください。")
+                Text("直線距離の何倍歩くか。\(model.snapshot.plan.map { "今は駅まで約\(fmtDistance($0.walkMeters))として計算しています。" } ?? "")経路データの無い区間の概算に使います。")
             }
+            Toggle("階段・エスカレーターを避ける", isOn: Binding(get: { w.avoidStairs }, set: { model.setWalk(avoidStairs: $0) }))
         }
         .navigationTitle("歩き方の設定")
     }

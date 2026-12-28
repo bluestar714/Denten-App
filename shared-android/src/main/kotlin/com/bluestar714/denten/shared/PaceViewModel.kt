@@ -42,6 +42,7 @@ data class UiState(
     val averageKmh get() = snapshot.averageKmh
     val pinned get() = snapshot.pinned
     val problem get() = snapshot.problem
+    val route get() = snapshot.route
 }
 
 /** 測位と通信を担当する。計算と判定は core の Session に任せる。 */
@@ -50,6 +51,8 @@ class PaceViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState(stop = repo.stop, settings = repo.settings))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    private val compass = Compass(app)
+    val heading: StateFlow<Heading?> = compass.heading
     private val location = LocationServices.getFusedLocationProviderClient(app)
     private var session: Session? = repo.stop?.let(::Session)
     private var fix: Location? = null
@@ -59,6 +62,7 @@ class PaceViewModel(app: Application) : AndroidViewModel(app) {
         override fun onLocationResult(result: LocationResult) {
             for (l in result.locations) {
                 fix = l
+                compass.onLocation(l)
                 session?.addFix(
                     l.elapsedRealtimeNanos / 1e9, l.latitude, l.longitude,
                     if (l.hasAccuracy()) l.accuracy.toDouble() else 30.0,
@@ -82,8 +86,10 @@ class PaceViewModel(app: Application) : AndroidViewModel(app) {
             val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000).setMinUpdateIntervalMillis(1000).build()
             location.requestLocationUpdates(request, callback, Looper.getMainLooper())
         }
+        compass.start()
         repo.purgeIfExpired()
         jobs = listOf(
+            viewModelScope.launch { loadNetwork() },
             viewModelScope.launch { while (true) { refresh(); delay(1000) } },
             viewModelScope.launch { while (true) { updateTimetable(); delay(60_000) } },
             viewModelScope.launch { while (true) { updateDelays(); delay(60_000) } },
@@ -95,9 +101,15 @@ class PaceViewModel(app: Application) : AndroidViewModel(app) {
         jobs.forEach { it.cancel() }
         jobs = emptyList()
         location.removeLocationUpdates(callback)
+        compass.stop()
     }
 
     override fun onCleared() = stop()
+
+    private suspend fun loadNetwork() {
+        val s = session ?: return
+        if (s.network == null) s.network = repo.network(s.stop)
+    }
 
     private suspend fun updateTimetable() {
         val s = session ?: return

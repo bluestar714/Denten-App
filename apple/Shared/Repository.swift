@@ -125,6 +125,17 @@ actor Repository {
     /// personal/stations.json に書いた、よく使う駅
     nonisolated static let favorites: [Stop] = personal("stations.json").map { Store.shared.stops(text: $0) } ?? []
 
+    /// 駅の周辺の歩行空間データ。無ければ nil
+    func network(_ stop: Stop) -> WalkNetwork? {
+        let dir = Bundle.main.bundleURL.appendingPathComponent("walk")
+        guard let index = try? String(contentsOf: dir.appendingPathComponent("index.txt"), encoding: .utf8) else { return nil }
+        for name in WalkNetwork.companion.areas(index: index, lat: stop.lat, lon: stop.lon) {
+            if let text = try? String(contentsOf: dir.appendingPathComponent(name + ".txt"), encoding: .utf8),
+               let n = WalkNetwork.companion.parse(text: text, stopLat: stop.lat, stopLon: stop.lon) { return n }
+        }
+        return nil
+    }
+
     nonisolated static func localTimetable(_ stop: Stop, _ date: DentenCore.Date) -> [Departure] {
         guard let f = favorites.first(where: { $0.station == stop.station && $0.direction == stop.direction }), !f.timetable.isEmpty,
               let text = personal("tt/" + f.timetable) else { return [] }

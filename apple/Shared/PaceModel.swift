@@ -7,9 +7,13 @@ import SwiftUI
 final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published private(set) var stop: Stop?
     @Published private(set) var walk: WalkSettings
-    @Published private(set) var snapshot = Snapshot(now: 0, trains: [], plan: nil, live: false, currentKmh: nil, averageKmh: nil, pinned: nil, problem: nil)
+    @Published private(set) var snapshot = Snapshot(now: 0, trains: [], plan: nil, live: false, currentKmh: nil, averageKmh: nil, pinned: nil, problem: nil, route: nil)
     @Published private(set) var info: LineInfo?
     @Published private(set) var here: CLLocationCoordinate2D?
+    /// 端末が向いている方角(真北が 0)。コンパスが使えないときは歩いている向き
+    @Published private(set) var heading: Double?
+    @Published private(set) var compassReliable = true
+    private var compassAt = Date.distantPast
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
 
     let repo = Repository()
@@ -22,7 +26,7 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
     override init() {
         let d = UserDefaults.standard
         stop = d.string(forKey: "stop").flatMap { Store.shared.stop(text: $0) }
-        walk = d.string(forKey: "walk").flatMap { Store.shared.walk(text: $0) } ?? WalkSettings(normalKmh: 4.8, platformSec: 90, detour: 1.3)
+        walk = d.string(forKey: "walk").flatMap { Store.shared.walk(text: $0) } ?? WalkSettings(normalKmh: 4.8, platformSec: 90, detour: 1.3, avoidStairs: false)
         super.init()
         session = stop.map { Session(stop: $0) }
         manager.delegate = self
@@ -38,8 +42,9 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
     func start() {
         stopUpdates()
         if authorization == .notDetermined { manager.requestWhenInUseAuthorization() }
-        if permitted { manager.startUpdatingLocation() }
+        if permitted { startSensors() }
         tasks = [
+            Task { [weak self] in await self?.loadNetwork() },
             every(1) { $0.refresh() },
             every(60) { await $0.updateTimetable() },
             every(60) { await $0.updateDelays() },
@@ -51,6 +56,21 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
         tasks.forEach { $0.cancel() }
         tasks = []
         manager.stopUpdatingLocation()
+        manager.stopUpdatingHeading()
+        heading = nil
+    }
+
+    private func startSensors() {
+        manager.startUpdatingLocation()
+        if CLLocationManager.headingAvailable() {
+            manager.headingFilter = 2
+            manager.startUpdatingHeading()
+        }
+    }
+
+    private func loadNetwork() async {
+        guard let s = session, s.network == nil else { return }
+        s.network = await repo.network(s.stop)
     }
 
     private func every(_ sec: Double, _ work: @escaping @MainActor (PaceModel) async -> Void) -> Task<Void, Never> {
@@ -110,8 +130,9 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
         refresh()
     }
 
-    func setWalk(normalKmh: Double? = nil, platformSec: Int32? = nil, detour: Double? = nil) {
-        walk = WalkSettings(normalKmh: normalKmh ?? walk.normalKmh, platformSec: platformSec ?? walk.platformSec, detour: detour ?? walk.detour)
+    func setWalk(normalKmh: Double? = nil, platformSec: Int32? = nil, detour: Double? = nil, avoidStairs: Bool? = nil) {
+        walk = WalkSettings(normalKmh: normalKmh ?? walk.normalKmh, platformSec: platformSec ?? walk.platformSec, detour: detour ?? walk.detour,
+                            avoidStairs: avoidStairs ?? walk.avoidStairs)
         UserDefaults.standard.set(Store.shared.walkToJson(walk: walk), forKey: "walk")
         refresh()
     }
@@ -119,6 +140,7 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
     func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         for l in locations where l.horizontalAccuracy >= 0 {
             here = l.coordinate
+            if Date.now.timeIntervalSince(compassAt) > 10, l.course >= 0, l.speed > 0.7 { heading = l.course }
             let at = elapsed + l.timestamp.timeIntervalSinceNow // 測位した時点の経過秒
             session?.addFix(elapsed: at, lat: l.coordinate.latitude, lon: l.coordinate.longitude, accuracy: l.horizontalAccuracy,
                             gpsMps: l.speed >= 0 ? KotlinDouble(value: l.speed) : nil)
@@ -126,11 +148,46 @@ final class PaceModel: NSObject, ObservableObject, @preconcurrency CLLocationMan
         refresh()
     }
 
+    func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {
+        guard h.headingAccuracy >= 0 else { return }
+        heading = CompassHeading.smooth(Date.now.timeIntervalSince(compassAt) > 10 ? nil : heading, h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading)
+        compassAt = .now
+        compassReliable = h.headingAccuracy <= 30
+    }
+
+    #if os(iOS)
+    func locationManagerShouldDisplayHeadingCalibration(_ m: CLLocationManager) -> Bool { true }
+    #endif
+
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         authorization = m.authorizationStatus
-        if permitted, !tasks.isEmpty { m.startUpdatingLocation() }
+        if permitted, !tasks.isEmpty { startSensors() }
+    }
+}
+
+enum CompassHeading {
+    static func smooth(_ before: Double?, _ value: Double) -> Double {
+        WalkKt.smoothHeading(previous: before.map { KotlinDouble(value: $0) }, value: value, weight: 0.4)
+    }
+}
+
+/// 進む方向の矢印。上が、端末の向いている方
+struct DirectionArrow: View {
+    let route: Route, heading: Double?, color: Color
+
+    var body: some View {
+        GeometryReader { g in
+            let w = min(g.size.width, g.size.height)
+            Path { p in
+                p.addLines([(0.5, 0), (0.88, 0.42), (0.63, 0.42), (0.63, 1), (0.37, 1), (0.37, 0.42), (0.12, 0.42)].map { CGPoint(x: w * $0.0, y: w * $0.1) })
+                p.closeSubpath()
+            }.fill(color).frame(width: w, height: w)
+                .rotationEffect(.degrees(WalkKt.turnBetween(from: heading ?? 0, to: route.bearing)))
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityLabel(route.guide())
     }
 }
 

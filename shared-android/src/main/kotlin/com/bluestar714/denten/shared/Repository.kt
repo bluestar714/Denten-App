@@ -111,6 +111,14 @@ class Repository(private val context: Context) {
         return runCatching { parseTextTimetable(asset("tt/$file"), isHolidaySchedule(date)) }.getOrDefault(emptyList())
     }
 
+    /** 駅の周辺の歩行空間データ。無ければ null */
+    suspend fun network(stop: Stop): WalkNetwork? = withContext(Dispatchers.Default) {
+        runCatching {
+            WalkNetwork.areas(asset("walk/index.txt"), stop.lat, stop.lon)
+                .firstNotNullOfOrNull { WalkNetwork.parse(asset("walk/$it.txt"), stop.lat, stop.lon) }
+        }.getOrNull()
+    }
+
     var stop: Stop?
         get() = prefs.getString("stop", null)?.let(Store::stop)
         set(v) = prefs.edit().putString("stop", v?.let(Store::stopToJson)).apply()

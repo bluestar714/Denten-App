@@ -20,6 +20,9 @@ struct MainView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     PaceCard(model: model)
+                    if let r = s.route, s.plan?.target?.level != Level.arrived {
+                        RouteCard(route: r, heading: model.heading, reliable: model.compassReliable, color: s.plan?.target?.level.color ?? Color(argb: 0x5AB0FF))
+                    }
                     if let i = model.info {
                         Text(i.text).font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(12)
                             .background(i.abnormal ? Color(argb: 0xB3261E) : panel, in: .rect(cornerRadius: 12))
@@ -96,6 +99,34 @@ private struct PaceCard: View {
             }
         }
         .frame(maxWidth: .infinity).padding(20).background(panel, in: .rect(cornerRadius: 20))
+    }
+}
+
+/// 進む方向の矢印と、道筋の略図。どちらも端末の向いている方を上にする。
+private struct RouteCard: View {
+    let route: Route, heading: Double?, reliable: Bool, color: Color
+
+    var body: some View {
+        HStack(spacing: 12) {
+            DirectionArrow(route: route, heading: heading, color: color).padding(14).frame(width: 76).background(Color(argb: 0x10141A), in: .circle)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(route.guide()).font(.headline)
+                Text(route.note()).font(.caption).foregroundStyle(Color.sub)
+                if heading == nil { Text("上が北").font(.caption).foregroundStyle(Color.sub) }
+                else if !reliable { Text("方角が不正確です。端末を8の字に動かしてください").font(.caption).foregroundStyle(Color.late) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Canvas { c, size in
+                let half = size.width / 2 - 6
+                let p = route.sketch(heading: heading ?? 0).map { CGPoint(x: size.width / 2 + $0.east * half, y: size.height / 2 - $0.north * half) }
+                c.stroke(Path { $0.addLines(p) }, with: .color(color), style: .init(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                let dot = { (p: CGPoint, r: Double) in Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)) }
+                if let first = p.first, let last = p.last {
+                    c.fill(dot(last, 5), with: .color(Color(argb: 0xFFC83D)))
+                    c.fill(dot(first, 4), with: .color(.white))
+                }
+            }.frame(width: 64, height: 64)
+        }
+        .padding(16).background(panel, in: .rect(cornerRadius: 20))
     }
 }
 

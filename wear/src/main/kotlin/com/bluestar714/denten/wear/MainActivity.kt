@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -53,6 +56,7 @@ private enum class Screen { MAIN, STATION, SETTINGS }
 @Composable
 private fun App(vm: PaceViewModel = viewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
+    val heading by vm.heading.collectAsStateWithLifecycle()
     var screen by remember { mutableStateOf(if (s.stop == null) Screen.STATION else Screen.MAIN) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.start() }
     LifecycleStartEffect(Unit) {
@@ -64,7 +68,7 @@ private fun App(vm: PaceViewModel = viewModel()) {
     BackHandler(screen != Screen.MAIN && s.stop != null) { screen = Screen.MAIN }
     Buzz(s)
     when (screen) {
-        Screen.MAIN -> Main(s, vm::pin, { screen = Screen.STATION }, { screen = Screen.SETTINGS }, request)
+        Screen.MAIN -> Main(s, heading, vm::pin, { screen = Screen.STATION }, { screen = Screen.SETTINGS }, request)
         Screen.STATION -> StationPicker(vm.repo, s.here) { vm.select(it); screen = Screen.MAIN }
         Screen.SETTINGS -> Settings(s, vm::setSettings)
     }
@@ -100,12 +104,16 @@ private fun ListScreen(content: ScalingLazyListScope.() -> Unit) {
 }
 
 @Composable
-private fun Main(s: UiState, pin: (String) -> Unit, station: () -> Unit, settings: () -> Unit, request: () -> Unit) {
+private fun Main(s: UiState, heading: Heading?, pin: (String) -> Unit, station: () -> Unit, settings: () -> Unit, request: () -> Unit) {
     val height = LocalConfiguration.current.screenHeightDp.dp
     val state = rememberScalingLazyListState(initialCenterItemIndex = 0)
     ScreenScaffold(state) {
-        ScalingLazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(horizontal = 12.dp), autoCentering = null) {
-            item { PaceFace(s, Modifier.fillMaxWidth().height(height), request) }
+        ScalingLazyColumn(
+            Modifier.fillMaxSize(), state, contentPadding = PaddingValues(horizontal = 12.dp), autoCentering = null,
+            flingBehavior = ScalingLazyColumnDefaults.snapFlingBehavior(state), // 1ページずつ止める
+        ) {
+            item { PaceFace(s, heading, Modifier.fillMaxWidth().height(height), request) }
+            s.route?.takeIf { s.plan?.target?.level != Level.ARRIVED }?.let { item { RouteFace(it, heading, Color(s.plan?.target?.level?.argb() ?: 0xFF5AB0FF), Modifier.fillMaxWidth().height(height)) } }
             s.info?.takeIf { it.abnormal || it.notice }?.let { i ->
                 item { Text(i.text, Modifier.padding(8.dp), fontSize = 13.sp, color = if (i.abnormal) Color(Level.RUN.argb()) else Color.White) }
             }
@@ -133,9 +141,30 @@ private fun Main(s: UiState, pin: (String) -> Unit, station: () -> Unit, setting
     }
 }
 
+@Composable
+private fun Arrow(degrees: Double, color: Color, modifier: Modifier) = Canvas(modifier) {
+    rotate(degrees.toFloat()) {
+        val w = size.width
+        drawPath(Path().apply { moveTo(w * 0.5f, w * 0f); lineTo(w * 0.88f, w * 0.42f); lineTo(w * 0.63f, w * 0.42f); lineTo(w * 0.63f, w * 1f); lineTo(w * 0.37f, w * 1f); lineTo(w * 0.37f, w * 0.42f); lineTo(w * 0.12f, w * 0.42f); close() }, color)
+    }
+}
+
+/** 進む方向の画面。腕時計を向けた方を上として、矢印で示す。 */
+@Composable
+private fun RouteFace(r: Route, heading: Heading?, color: Color, modifier: Modifier) {
+    Column(modifier, Arrangement.Center, Alignment.CenterHorizontally) {
+        Arrow(turnBetween(heading?.degrees ?: 0.0, r.bearing), color, Modifier.size(76.dp))
+        Text(r.guide(), Modifier.padding(top = 8.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(
+            if (heading == null) "上が北" else if (!heading.reliable) "手首を8の字に動かして調整" else r.note(),
+            Modifier.padding(horizontal = 24.dp), fontSize = 11.sp, color = Sub, textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /** 最初の1画面。外周の弧は「必要な速さに対する今の速さ」(一周で足りている)。 */
 @Composable
-private fun PaceFace(s: UiState, modifier: Modifier, request: () -> Unit) {
+private fun PaceFace(s: UiState, heading: Heading?, modifier: Modifier, request: () -> Unit) {
     val target = s.plan?.target
     Box(modifier, contentAlignment = Alignment.Center) {
         if (target == null) {
@@ -162,7 +191,10 @@ private fun PaceFace(s: UiState, modifier: Modifier, request: () -> Unit) {
                 Text(kmh(target.requiredKmh), Modifier.alignByBaseline(), fontSize = 46.sp, fontWeight = FontWeight.Bold)
                 Text("km/h", Modifier.alignByBaseline(), fontSize = 13.sp, color = Sub)
             }
-            Text(s.plan!!.advice(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                s.route?.takeIf { heading != null && target.level != Level.ARRIVED }?.let { Arrow(turnBetween(heading!!.degrees, it.bearing), color, Modifier.padding(end = 6.dp).size(16.dp)) }
+                Text(s.plan!!.advice(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
             Text("${target.train.clock} ${target.train.dest}行", fontSize = 14.sp, maxLines = 1)
             Row {
                 Text("${target.train.wait(s.now)}・${distance(s.plan!!.walkMeters)}", fontSize = 12.sp, color = Sub)
@@ -227,6 +259,7 @@ private fun Settings(s: UiState, set: (WalkSettings) -> Unit) {
         }
         item { Stepper("ホームまで", "${w.platformSec}秒") { set(w.copy(platformSec = (w.platformSec + it * 15).coerceIn(0, 360))) } }
         item { Stepper("道のりの倍率", "${decimal(w.detour, 2)}倍") { set(w.copy(detour = (Math.round(w.detour * 20 + it) / 20.0).coerceIn(1.0, 2.0))) } }
+        item { SwitchButton(w.avoidStairs, { set(w.copy(avoidStairs = it)) }, Modifier.fillMaxWidth(), label = { Text("階段を避ける") }) }
     }
 }
 

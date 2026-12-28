@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		D00000000000000000000014 /* DentenCore.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000D /* DentenCore.xcframework */; };
+		D00000000000000000000F01 /* walk in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000F03 /* walk */; };
+		D00000000000000000000F02 /* walk in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000F03 /* walk */; };
 		D00000000000000000000015 /* personal in Resources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000B /* personal */; };
 		D00000000000000000000016 /* Local in Resources */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000C /* Local */; };
 		D00000000000000000000028 /* DentenCore.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D0000000000000000000000D /* DentenCore.xcframework */; };
@@ -43,6 +45,7 @@
 /* Begin PBXFileReference section */
 		D00000000000000000000006 /* Denten.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Denten.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D00000000000000000000007 /* DentenWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = DentenWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000F03 /* walk */ = {isa = PBXFileReference; lastKnownFileType = folder; name = walk; path = ../walkdata/walk; sourceTree = "<group>"; };
 		D0000000000000000000000B /* personal */ = {isa = PBXFileReference; lastKnownFileType = folder; name = personal; path = ../personal; sourceTree = "<group>"; };
 		D0000000000000000000000C /* Local */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Local; sourceTree = "<group>"; };
 		D0000000000000000000000D /* DentenCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = DentenCore.xcframework; path = ../core/build/XCFrameworks/release/DentenCore.xcframework; sourceTree = "<group>"; };
@@ -94,6 +97,7 @@
 				D0000000000000000000000A /* Watch */,
 				D0000000000000000000000C /* Local */,
 				D0000000000000000000000B /* personal */,
+				D00000000000000000000F03 /* walk */,
 				D0000000000000000000000D /* DentenCore.xcframework */,
 				D00000000000000000000003 /* Products */,
 			);
@@ -190,6 +194,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D00000000000000000000015 /* personal in Resources */,
+				D00000000000000000000F01 /* walk in Resources */,
 				D00000000000000000000016 /* Local in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -199,6 +204,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D00000000000000000000029 /* personal in Resources */,
+				D00000000000000000000F02 /* walk in Resources */,
 				D0000000000000000000002A /* Local in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

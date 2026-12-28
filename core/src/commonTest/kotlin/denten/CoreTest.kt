@@ -177,4 +177,49 @@ class CoreTest {
         assertEquals("1.0km", distance(996.0))
         assertEquals("まもなく", countdown(59))
     }
+
+    // 駅(35.002,139)へ、東回り(階段)か西回りで行ける小さな道
+    //   3 ── 4(駅)── 5      1度 = 111,195m、東西は約 91,100m
+    //   │            │
+    //   1 ── 0(現在地) ── 2
+    private fun net(east: String = "s", link: String = "2 5 $east") = WalkNetwork.parse(
+        "6 6 35000000 138997000\n0 3000\n0 0\n0 5000\n2000 0\n2000 3000\n2000 5000\n" +
+            "0 1 -\n0 2 t\n1 3 -\n$link\n3 4 -\n5 4 -\n", 35.002, 139.0)!!
+
+    @Test fun walkRoute() {
+        val r = net().route(35.0, 139.0, 1.3, false)
+        assertEquals(RouteKind.NETWORK, r.kind)
+        assertEquals(182.0 + 222 + 182, r.meters, 3.0)
+        assertEquals(90.0, r.bearing, 1.0)
+        assertEquals(182.0, r.turnInMeters!!, 2.0)
+        assertEquals(-90.0, r.turnDegrees, 2.0)
+        assertEquals("180m先を左へ", r.guide())
+        assertEquals("歩行空間データの経路・信号1か所・階段あり", r.note())
+        val sk = r.sketch(90.0) // 東を上にすると、最初は上へ、次に左へ進む
+        assertEquals(-1.0, sk.last().east, 0.01)
+        assertEquals(1.0, sk.first().east, 0.01)
+        assertTrue(sk[1].north > sk[0].north && abs(sk[1].east - sk[0].east) < 0.01)
+        val flat = net().route(35.0, 139.0, 1.3, true)
+        assertFalse(flat.stairs)
+        assertEquals(270.0, flat.bearing, 1.0)
+        assertEquals(273.0 + 222 + 273, flat.meters, 3.0)
+    }
+
+    @Test fun walkOneWayAndOutside() {
+        assertEquals(90.0, net("o").route(35.0, 139.0, 1.3, false).bearing, 1.0)
+        assertEquals(270.0, net(link = "5 2 o").route(35.0, 139.0, 1.3, false).bearing, 1.0) // 南向き専用なので西回り
+        val out = net().route(34.998, 139.0, 1.3, false)
+        assertEquals(RouteKind.PARTIAL, out.kind)
+        assertEquals(287.5 * 1.3 + 222 + 182, out.meters, 5.0) // 真北の 0 より、少し先の 2 から入るほうが近い
+        assertEquals(RouteKind.STRAIGHT, net().route(35.004, 139.0, 1.3, false).kind)
+        assertNull(WalkNetwork.parse("1 0 35000000 139000000\n0 0\n", 35.1, 139.0))
+        assertEquals(listOf("a"), WalkNetwork.areas("a 35000000 139000000 35010000 139010000\nb 36000000 139000000 36010000 139010000\n", 35.005, 139.005))
+    }
+
+    @Test fun headings() {
+        assertEquals(20.0, turnBetween(350.0, 10.0))
+        assertEquals(-20.0, turnBetween(10.0, 350.0))
+        assertEquals(355.0, smoothHeading(350.0, 10.0), 0.01)
+        assertEquals(355.0, smoothHeading(null, -5.0), 0.01)
+    }
 }

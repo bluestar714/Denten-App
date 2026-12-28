@@ -11,6 +11,8 @@ data class WalkSettings(
     val platformSec: Int = 90,
     /** 直線距離に対する実際の道のりの倍率 */
     val detour: Double = 1.3,
+    /** 階段とエスカレーターを避けた経路にする */
+    val avoidStairs: Boolean = false,
 )
 
 enum class Level { ARRIVED, RELAX, NORMAL, BRISK, RUN, MISS }
@@ -45,12 +47,12 @@ object Pace {
 
     private fun available(t: Train, now: Long, s: WalkSettings) = t.departAt - now - s.platformSec
 
-    private fun option(t: Train, straight: Double, now: Long, s: WalkSettings): Option {
+    private fun option(t: Train, straight: Double, walk: Double, now: Long, s: WalkSettings): Option {
         val sec = available(t, now, s)
         // 駅に着いた後は、ホームまでの時間を使い始めているので発車時刻だけを見る
         if (straight <= ARRIVE_METERS) return Option(t, 0.0, if (t.departAt - now >= 20) Level.ARRIVED else Level.MISS)
         if (sec <= 0) return Option(t, Double.POSITIVE_INFINITY, Level.MISS)
-        val kmh = straight * s.detour / sec * 3.6
+        val kmh = walk / sec * 3.6
         val ratio = kmh / s.normalKmh
         val level = when {
             ratio <= RELAX -> Level.RELAX
@@ -74,8 +76,11 @@ object Pace {
         currentKmh: Double?,
         pinned: String? = null,
         previous: String? = null,
+        /** 経路が分かっているときの道のり */
+        routeMeters: Double? = null,
     ): Plan {
-        val options = trains.map { option(it, straightMeters, now, settings) }
+        val walk = routeMeters ?: (straightMeters * settings.detour)
+        val options = trains.map { option(it, straightMeters, walk, now, settings) }
         val target = options.firstOrNull { it.train.id == pinned && it.level != Level.MISS }
             ?: options.firstOrNull {
                 it.level <= Level.BRISK ||
@@ -89,7 +94,6 @@ object Pace {
             currentKmh > target.requiredKmh * 1.25 -> Hint.EASE
             else -> Hint.KEEP
         }
-        val walk = straightMeters * settings.detour
         val leaveIn = target?.let { available(it.train, now, settings) - (walk / settings.normalKmh * 3.6).toLong() } ?: 0
         return Plan(target, runFor, options, walk, hint, leaveIn)
     }

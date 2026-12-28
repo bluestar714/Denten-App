@@ -15,6 +15,8 @@ data class Snapshot(
     val pinned: String? = null,
     /** ペースを出せない理由 */
     val problem: String? = null,
+    /** 駅までの道筋。測位できていなければ null */
+    val route: Route? = null,
 )
 
 /**
@@ -34,6 +36,21 @@ class Session(val stop: Stop) {
     private var lon = 0.0
     private var fixAt: Double? = null
     private val speed = SpeedTracker()
+    private var route: Route? = null
+    private var routeFor: WalkSettings? = null
+
+    /** 歩行空間データ。駅の周辺に無ければ null のまま */
+    var network: WalkNetwork? = null
+        set(v) {
+            field = v
+            route = null
+        }
+
+    private fun route(s: WalkSettings): Route {
+        route?.let { if (routeFor == s) return it }
+        routeFor = s
+        return (network?.route(lat, lon, s.detour, s.avoidStairs) ?: WalkNetwork.straight(lat, lon, stop.lat, stop.lon, s.detour)).also { route = it }
+    }
 
     /** ODPT の時刻表を取得済みなら日付が変わるまで取り直さない。 */
     fun needsTimetable(today: Date, allowed: Boolean) =
@@ -56,6 +73,7 @@ class Session(val stop: Stop) {
         this.lat = lat
         this.lon = lon
         fixAt = elapsed
+        route = null
         speed.add(elapsed, lat, lon, accuracy, gpsMps)
     }
 
@@ -70,8 +88,9 @@ class Session(val stop: Stop) {
         val current = speed.currentKmh(elapsed)
         val trains = service?.let { upcomingTrains(timetable, if (live) delays else emptyMap(), it, now) }.orEmpty()
         if (trains.none { it.id == pinned }) pinned = null
-        val plan = if (here && trains.isNotEmpty()) {
-            Pace.plan(Pace.meters(lat, lon, stop.lat, stop.lon), trains, now, settings, current, pinned, lastTarget)
+        val route = if (here) route(settings) else null
+        val plan = if (route != null && trains.isNotEmpty()) {
+            Pace.plan(Pace.meters(lat, lon, stop.lat, stop.lon), trains, now, settings, current, pinned, lastTarget, route.meters)
         } else null
         if (plan != null) lastTarget = plan.target?.train?.id
         return Snapshot(
@@ -85,6 +104,7 @@ class Session(val stop: Stop) {
                 plan?.target == null -> "表示中の電車には間に合いません"
                 else -> null
             },
+            route,
         )
     }
 }

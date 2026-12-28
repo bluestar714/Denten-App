@@ -21,3 +21,8 @@ kotlin {
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }
+
+tasks.withType<Test> {
+    inputs.dir(rootProject.file("walkdata"))
+    testLogging.showStandardStreams = true
+}

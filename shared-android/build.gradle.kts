@@ -21,6 +21,7 @@ android {
     buildFeatures { buildConfig = true }
     // personal/ があれば、よく使う駅と手入力の時刻表を取り込む(git 管理外)
     sourceSets["main"].assets.srcDir(rootProject.file("personal"))
+    sourceSets["main"].assets.srcDir(rootProject.file("walkdata"))
 }
 
 kotlin { jvmToolchain(17) }
