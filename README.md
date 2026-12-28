@@ -8,6 +8,8 @@ M5Stack 版は [bluestar714/Denten-M5Stack](https://github.com/bluestar714/Dente
 - 歩行空間データのある駅では、駅までの最短経路と次の曲がり角を、コンパスに合わせた矢印で案内
 - いまの速さと比べて「もう少し速く / このペースで / ゆるめてOK」を表示。時計は振動でも通知
 
+紹介と入手方法: https://bluestar714.github.io/Denten-App/
+
 ## 構成
 
 | フォルダ | 内容 |
@@ -28,6 +30,7 @@ M5Stack 版は [bluestar714/Denten-M5Stack](https://github.com/bluestar714/Dente
 
 ```
 sdk.dir=/path/to/Android/sdk
+signing.dir=/path/to/keys   # 配布用の署名をするときだけ。denten.p12 と password.txt を置く
 ```
 
 `personal/`(git 管理外)に `stations.json` と `tt/*.txt` を置くと、開発用(debug)のビルドにだけ入り、よく使う駅として一覧の先頭に出ます。
@@ -58,7 +61,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
 iPhone / Apple Watch は、先に `apple/setup.sh` を実行してから(初回は15分ほどかかります)
-`apple/Denten.xcodeproj` を Xcode で開き、Signing & Capabilities で自分の Team を選んで実行します。
+`apple/Local.xcconfig`(git 管理外)に `DEVELOPMENT_TEAM = 自分のTeam ID` と書き、`apple/Denten.xcodeproj` を Xcode で開いて実行します。
 時計版は iPhone 版と一緒に入ります。
 
 ## ペースの計算

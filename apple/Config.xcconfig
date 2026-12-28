@@ -1,0 +1,2 @@
+// Team ID は git に載せず、apple/Local.xcconfig に「DEVELOPMENT_TEAM = ...」と書く
+#include? "Local.xcconfig"

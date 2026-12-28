@@ -8,6 +8,7 @@ local.properties
 # 最寄駅と個人利用の時刻表
 personal/
 apple/Local/
+apple/Local.xcconfig
 xcuserdata/
 
 # 中継サーバー

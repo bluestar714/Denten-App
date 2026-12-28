@@ -46,6 +46,7 @@
 		D0000000000000000000000B /* personal */ = {isa = PBXFileReference; lastKnownFileType = folder; name = personal; path = ../personal; sourceTree = "<group>"; };
 		D0000000000000000000000D /* DentenCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = DentenCore.xcframework; path = ../core/build/XCFrameworks/release/DentenCore.xcframework; sourceTree = "<group>"; };
 		D00000000000000000000F03 /* walk */ = {isa = PBXFileReference; lastKnownFileType = folder; name = walk; path = ../walkdata/walk; sourceTree = "<group>"; };
+		D00000000000000000000F10 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -93,6 +94,7 @@
 				D00000000000000000000009 /* iOS */,
 				D0000000000000000000000A /* Watch */,
 				D0000000000000000000000B /* personal */,
+				D00000000000000000000F10 /* Config.xcconfig */,
 				D00000000000000000000F03 /* walk */,
 				D0000000000000000000000D /* DentenCore.xcframework */,
 				D00000000000000000000003 /* Products */,
@@ -234,6 +236,7 @@
 /* Begin XCBuildConfiguration section */
 		D00000000000000000000064 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D00000000000000000000F10 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_STYLE = Automatic;
@@ -257,6 +260,7 @@
 		};
 		D00000000000000000000065 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D00000000000000000000F10 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_STYLE = Automatic;

@@ -18,6 +18,12 @@ struct WalkSettingsView: View {
                 Text("直線距離の何倍歩くか。\(model.snapshot.plan.map { "今は駅まで約\(fmtDistance($0.walkMeters))として計算しています。" } ?? "")経路データの無い区間の概算に使います。")
             }
             Toggle("階段・エスカレーターを避ける", isOn: Binding(get: { w.avoidStairs }, set: { model.setWalk(avoidStairs: $0) }))
+            #if os(iOS)
+            Section {
+                Link("使い方", destination: URL(string: "https://bluestar714.github.io/Denten-App/manual.html")!)
+                Link("プライバシーポリシー", destination: URL(string: "https://bluestar714.github.io/Denten-App/privacy.html")!)
+            }
+            #endif
         }
         .navigationTitle("歩き方の設定")
     }
