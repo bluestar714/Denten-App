@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>でんてん ― 電車に間に合う「歩くペース」がわかるアプリ</title>
+<meta name="description" content="電車に間に合うには、いまどれくらいの速さで歩けばよいかがわかるアプリ">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="index.html">でんてん</a><a href="manual.html">使い方</a><a href="privacy.html">プライバシー</a></nav>
+<main>
+<header><img src="img/icon.png" alt="" width="96" height="96"><div><h1>でんてん</h1><p>電車に間に合う「歩くペース」がわかるアプリ</p></div></header>
+<p class="lead">「あと何分」ではなく、「いま、どれくらいの速さで歩けばいいか」。駅までの道のりと電車の遅れから、必要な速さを毎秒計算します。</p>
+<div class="shots"><img src="img/iphone.png" alt="iPhone版。必要な速さ、駅までの経路、電車の一覧を表示"><img src="img/android.png" alt="Android版。早歩きのペースと、次の曲がり角を表示"><img class="w" src="img/watch.png" alt="Apple Watch版のペース表示"><img class="w round" src="img/wear.png" alt="Wear OS版の方向の案内"></div>
+<h2>できること</h2>
+<ul>
+<li><b>必要な速さ</b>を表示し、いまの速さと比べて「もう少し速く」「このペースで」「ゆるめてOK」と伝えます。</li>
+<li><b>走らずに間に合う電車</b>を自動で選びます。遅れている電車は、遅れを入れて計算します。</li>
+<li><b>駅までの道</b>を、コンパスに合わせて回る矢印で案内します(経路データのある23地域)。</li>
+<li><b>階段とエスカレーターを避ける</b>経路も選べます。</li>
+<li><b>腕時計だけ</b>でも使えます。ペースが変わると振動で知らせます。</li>
+</ul>
+<h2>入手方法</h2>
+<table><tr><th>iPhone / Apple Watch</th><td>App Storeでの公開を準備中です</td></tr><tr><th>Android / Wear OS</th><td>配布を準備中です</td></tr></table>
+<p>無料です。会員登録も広告もありません。対応しているのはJR東日本の、データが公開されている路線です。</p>
+<p class="warn">歩きながら画面を見続けないでください。周囲の安全と、信号や標識を優先してください。</p>
+<h2>データの出典</h2>
+<ul>
+<li>鉄道: 公共交通オープンデータセンター(「公共交通オープンデータチャレンジ2026」限定データ)。公共交通事業者により提供されたデータを元にしていますが、正確性・完全性は保証されません。表示内容を事業者へ問い合わせないでください。</li>
+<li>歩行経路: <a href="https://ckan.hokonavi.go.jp/">歩行空間ネットワークデータ</a>(国土交通省)を加工して作成。<a href="https://github.com/bluestar714/Denten-App/blob/main/walkdata/README.md">元データの一覧</a></li>
+</ul>
+</main>
+<footer><a href="https://github.com/bluestar714/Denten-App">ソースコード</a> ・ <a href="https://github.com/bluestar714/Denten-App/issues">お問い合わせ</a></footer>
+</body>
+</html>

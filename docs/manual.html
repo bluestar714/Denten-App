@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方 ― でんてん</title>
+<meta name="description" content="電車に間に合うには、いまどれくらいの速さで歩けばよいかがわかるアプリ">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="index.html">でんてん</a><a href="manual.html">使い方</a><a href="privacy.html">プライバシー</a></nav>
+<main>
+<h1>使い方</h1>
+<ol>
+<li><b>位置情報を許可します。</b>駅までの距離と、歩く速さを測るために使います。</li>
+<li><b>駅と方向を選びます。</b>「近くの駅」か路線の一覧から、駅、方向の順に選びます。</li>
+<li><b>歩き始めます。</b>必要な速さと、いまの速さが表示されます。</li>
+</ol>
+<h2>ペースの見かた</h2>
+<table>
+<tr><th>表示</th><th>意味</th></tr>
+<tr><td>ゆっくりでOK</td><td>普段よりゆっくりでも間に合います</td></tr>
+<tr><td>いつものペース</td><td>普段の速さで間に合います</td></tr>
+<tr><td>早歩き</td><td>普段の約1.1〜1.35倍の速さが必要です</td></tr>
+<tr><td>走れば間に合う</td><td>歩いては間に合いません。無理をせず、次の電車もご検討ください</td></tr>
+<tr><td>間に合わない</td><td>時速10kmを超える速さが必要です</td></tr>
+</table>
+<p>電車は自動で選ばれます。一覧の電車を押すと固定でき、もう一度押すと自動に戻ります。</p>
+<h2>駅までの道</h2>
+<div class="shots"><img class="w" src="img/watch-route.png" alt="Apple Watch版の方向の案内"><img class="w round" src="img/wear.png" alt="Wear OS版の方向の案内"></div>
+<p>矢印の向きへ進みます。腕時計では、ペースの画面から縦に送ると大きな矢印が出ます。</p>
+<ul>
+<li>経路データのある地域では、道に沿って次の曲がり角を案内します。無い地域では、矢印は駅への<b>直線の向き</b>です。道なりの案内ではありません。</li>
+<li>向きがずれるときは、端末を8の字に動かしてください。線路や鉄の近くではずれやすくなります。</li>
+<li>工事などで通れないことがあります。現地の標識に従ってください。</li>
+</ul>
+<h2>設定</h2>
+<ul>
+<li><b>普段の歩く速さ:</b> 「いつものペース」の基準です。</li>
+<li><b>ホームまでの時間:</b> 駅に着いてから電車に乗るまでの時間です。大きな駅では長めにしてください。</li>
+<li><b>道のりの倍率:</b> 経路データの無い区間で、直線距離の何倍歩くかです。</li>
+<li><b>階段・エスカレーターを避ける:</b> データに情報が無い場所では避けられません。</li>
+</ul>
+<h2>困ったとき</h2>
+<ul>
+<li><b>「現在地を測位中…」のまま:</b> 空の見える場所に移動し、位置情報の許可を確認してください。</li>
+<li><b>「この駅の時刻表がありません」:</b> その駅や方向のデータが公開されていません。</li>
+<li><b>「定刻」や遅れが出ない:</b> その路線の列車の位置情報が公開されていないか、通信できていません。時刻表どおりとして計算します。</li>
+</ul>
+<p>それ以外は、<a href="https://github.com/bluestar714/Denten-App/issues">お問い合わせ</a>からお知らせください。</p>
+</main>
+<footer><a href="https://github.com/bluestar714/Denten-App">ソースコード</a> ・ <a href="https://github.com/bluestar714/Denten-App/issues">お問い合わせ</a></footer>
+</body>
+</html>

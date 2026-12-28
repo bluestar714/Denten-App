@@ -17,6 +17,7 @@ M5Stack 版は [bluestar714/Denten-M5Stack](https://github.com/bluestar714/Dente
 | `mobile` | Android スマホ版 |
 | `wear` | Wear OS 版(スマホ無しで動く) |
 | `relay` | ODPT への中継サーバー |
+| `docs` | 紹介・使い方・プライバシーポリシーのページ(GitHub Pages 用) |
 | `walkdata` | 歩行空間ネットワークデータを変換したもの(出典は中の README) |
 | `tools` | データの変換と、アイコンの書き出し(`swift tools/icon.swift`) |
 | `apple` | iPhone 版(`iOS`)と Apple Watch 版(`Watch`)。`core` を XCFramework として使う |
