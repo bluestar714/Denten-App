@@ -20,7 +20,7 @@ data class LineInfo(val abnormal: Boolean, val notice: Boolean, val text: String
 /** 公共交通オープンデータセンターのデータ。通信は各 OS 側で行い、ここでは URL と解析だけを扱う。 */
 object Odpt {
     /** 中継サーバー(relay/)。トークンはサーバーだけが持ち、アプリには入れない。 */
-    const val RELAY = ""
+    const val RELAY = "https://denten-relay.denten-relay.workers.dev"
     /** ODPT のデータを使える最終日 */
     const val UNTIL = "2027-03-12"
 
