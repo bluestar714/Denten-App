@@ -9,3 +9,8 @@ local.properties
 personal/
 apple/Local/
 xcuserdata/
+
+# 中継サーバー
+node_modules/
+.wrangler/
+.dev.vars*

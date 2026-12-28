@@ -5,25 +5,20 @@ struct AppError: Error { let text: String }
 
 /// ODPT からの取得と、端末内の保存。
 actor Repository {
-    private struct Config: Decodable { var token = ""; var until = "" }
-
-    private let config: Config
     private let session: URLSession
     private let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("odpt")
     private var railwayList: [Railway]?
     private var locations: [String: KotlinPair<KotlinDouble, KotlinDouble>]?
 
     init() {
-        config = Bundle.main.url(forResource: "odpt", withExtension: "json", subdirectory: "Local")
-            .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Config.self, from: $0) } ?? Config()
-        let c = URLSessionConfiguration.ephemeral // トークン入りの URL を端末に残さない
+        let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 20
         session = URLSession(configuration: c)
     }
 
     nonisolated static var now: Int64 { Int64(Date.now.timeIntervalSince1970) }
 
-    func allowed() -> Bool { CalendarKt.odptAllowed(token: config.token, until: config.until, epochSec: Self.now) }
+    func allowed() -> Bool { Odpt.shared.allowed(epochSec: Self.now) }
 
     /// 利用期間が過ぎたら、保存した ODPT のデータを消す。
     func purgeIfExpired() {
@@ -33,7 +28,6 @@ actor Repository {
         locations = nil
     }
 
-    // エラーには URL(=トークン)が入り得るので、そのまま外に出さない。
     private func get(_ url: String) async throws -> String {
         guard allowed() else { throw AppError(text: "ODPT の利用期間外です") }
         guard let u = URL(string: url) else { throw AppError(text: "通信できません") }
@@ -73,14 +67,14 @@ actor Repository {
 
     func railways() async throws -> [Railway] {
         if let r = railwayList, allowed() { return r }
-        let r = try await daily("railways", Odpt.shared.railwaysUrl(token: config.token)) { try Odpt.shared.parseRailways(json: $0) }
+        let r = try await daily("railways", Odpt.shared.railwaysUrl) { try Odpt.shared.parseRailways(json: $0) }
         railwayList = r
         return r
     }
 
     private func stationLocations() async throws -> [String: KotlinPair<KotlinDouble, KotlinDouble>] {
         if let l = locations, allowed() { return l }
-        let l = try await daily("stations", Odpt.shared.stationsUrl(token: config.token)) { try Odpt.shared.parseLocations(json: $0) }
+        let l = try await daily("stations", Odpt.shared.stationsUrl) { try Odpt.shared.parseLocations(json: $0) }
         locations = l
         return l
     }
@@ -101,7 +95,7 @@ actor Repository {
     func timetable(_ stop: Stop, _ date: DentenCore.Date) async throws -> [Departure] {
         let names = try await railways()
         let key = "tt-\(stop.station)-\(stop.direction.split(separator: ":").last ?? "")"
-        return try await daily(key, Odpt.shared.timetableUrl(stop: stop, token: config.token)) {
+        return try await daily(key, Odpt.shared.timetableUrl(stop: stop)) {
             let t = try Odpt.shared.parseTimetable(json: $0, date: date, railways: names)
             if t.isEmpty { throw AppError(text: "") }
             return t
@@ -109,12 +103,12 @@ actor Repository {
     }
 
     func delays(_ stop: Stop) async throws -> [String: KotlinInt] {
-        let text = try await get(Odpt.shared.trainsUrl(stop: stop, token: config.token))
+        let text = try await get(Odpt.shared.trainsUrl(stop: stop))
         return try parse { try Odpt.shared.parseDelays(json: text) }
     }
 
     func info(_ stop: Stop) async throws -> LineInfo? {
-        let text = try await get(Odpt.shared.infoUrl(token: config.token))
+        let text = try await get(Odpt.shared.infoUrl)
         return try parse { try Odpt.shared.parseInfo(json: text, railway: stop.railway) }
     }
 

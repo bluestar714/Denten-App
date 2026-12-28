@@ -10,14 +10,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class Repository(private val context: Context) {
-    private val token = BuildConfig.ODPT_TOKEN
     private val cache = File(context.cacheDir, "odpt")
     private val prefs = context.getSharedPreferences("denten", Context.MODE_PRIVATE)
     private var railways: List<Railway>? = null
     private var locations: Map<String, Pair<Double, Double>>? = null
 
     fun now() = System.currentTimeMillis() / 1000
-    fun odptAllowed() = odptAllowed(token, BuildConfig.ODPT_UNTIL, now())
+    fun odptAllowed() = Odpt.allowed(now())
 
     /** 利用期間が過ぎたら、保存した ODPT のデータを消す。 */
     fun purgeIfExpired() {
@@ -28,7 +27,6 @@ class Repository(private val context: Context) {
         }
     }
 
-    // 例外の文言には URL(=トークン)が入り得るので、そのまま外に出さない。
     private fun get(url: String): String {
         try {
             val c = URL(url).openConnection() as HttpURLConnection
@@ -65,12 +63,12 @@ class Repository(private val context: Context) {
 
     suspend fun railways(): List<Railway> = withContext(Dispatchers.IO) {
         checkAllowed()
-        railways ?: daily("railways", Odpt.railwaysUrl(token), Odpt::parseRailways).also { railways = it }
+        railways ?: daily("railways", Odpt.railwaysUrl, Odpt::parseRailways).also { railways = it }
     }
 
     private suspend fun locations() = withContext(Dispatchers.IO) {
         checkAllowed()
-        locations ?: daily("stations", Odpt.stationsUrl(token), Odpt::parseLocations).also { locations = it }
+        locations ?: daily("stations", Odpt.stationsUrl, Odpt::parseLocations).also { locations = it }
     }
 
     /** 現在地は外部に送らず、端末内で距離を計算する。 */
@@ -88,17 +86,17 @@ class Repository(private val context: Context) {
     suspend fun odptTimetable(stop: Stop, date: Date): List<Departure> {
         val names = railways()
         return withContext(Dispatchers.IO) {
-            daily("tt-${stop.station}-${stop.direction.substringAfter(':')}", Odpt.timetableUrl(stop, token)) {
+            daily("tt-${stop.station}-${stop.direction.substringAfter(':')}", Odpt.timetableUrl(stop)) {
                 Odpt.parseTimetable(it, date, names).ifEmpty { throw IOException("時刻表がありません") }
             }
         }
     }
 
     suspend fun delays(stop: Stop): Map<String, Int> =
-        withContext(Dispatchers.IO) { checkAllowed(); Odpt.parseDelays(get(Odpt.trainsUrl(stop, token))) }
+        withContext(Dispatchers.IO) { checkAllowed(); Odpt.parseDelays(get(Odpt.trainsUrl(stop))) }
 
     suspend fun info(stop: Stop): LineInfo? =
-        withContext(Dispatchers.IO) { checkAllowed(); Odpt.parseInfo(get(Odpt.infoUrl(token)), stop.railway) }
+        withContext(Dispatchers.IO) { checkAllowed(); Odpt.parseInfo(get(Odpt.infoUrl), stop.railway) }
 
     /** personal/stations.json に書いた、よく使う駅 */
     val favorites: List<Stop> by lazy { runCatching { Store.stops(asset("stations.json")) }.getOrDefault(emptyList()) }

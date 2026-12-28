@@ -84,5 +84,5 @@ fun isHolidaySchedule(d: Date): Boolean =
     d.weekday == 0 || d.weekday == 6 || isJapaneseHoliday(d) || d.iso.substring(5) in YEAR_END
 
 /** ODPT を使ってよいか。until は利用できる最終日(YYYY-MM-DD)。 */
-fun odptAllowed(token: String, until: String, epochSec: Long): Boolean =
-    token.isNotEmpty() && Regex("""\d{4}-\d{2}-\d{2}""").matches(until) && jstDate(epochSec).iso <= until
+fun odptAllowed(relay: String, until: String, epochSec: Long): Boolean =
+    relay.isNotEmpty() && Regex("""\d{4}-\d{2}-\d{2}""").matches(until) && jstDate(epochSec).iso <= until

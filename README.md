@@ -16,24 +16,36 @@ M5Stack 版は [bluestar714/Denten-M5Stack](https://github.com/bluestar714/Dente
 | `shared-android` | スマホと Wear OS で共通の通信・測位・状態管理 |
 | `mobile` | Android スマホ版 |
 | `wear` | Wear OS 版(スマホ無しで動く) |
+| `relay` | ODPT への中継サーバー |
 | `walkdata` | 歩行空間ネットワークデータを変換したもの(出典は中の README) |
 | `tools` | データの変換と、アイコンの書き出し(`swift tools/icon.swift`) |
 | `apple` | iPhone 版(`iOS`)と Apple Watch 版(`Watch`)。`core` を XCFramework として使う |
 
 ## 準備
 
-`local.properties`(git 管理外)に書きます。トークンは「チャレンジ2026専用アクセストークン」です。
+`local.properties`(git 管理外)に Android SDK の場所を書きます。
 
 ```
 sdk.dir=/path/to/Android/sdk
-odpt.token=...
-odpt.until=2027-03-12
 ```
 
-トークンはアプリから取り出せるため、**ビルドしたアプリ(APK など)を人に渡さないでください**。
-
-`personal/`(git 管理外)に `stations.json` と `tt/*.txt` を置くと、よく使う駅として一覧の先頭に出ます。
+`personal/`(git 管理外)に `stations.json` と `tt/*.txt` を置くと、開発用(debug)のビルドにだけ入り、よく使う駅として一覧の先頭に出ます。
 手入力の時刻表は、ODPT を使えないときと利用期限後に使います(書式は M5Stack 版と同じ)。
+
+## 中継サーバー
+
+アプリは ODPT に直接つながず、`relay`(Cloudflare Workers)を通します。ODPT のトークンはサーバーだけが持ち、アプリには入りません。
+通すのは決まった5種類の問い合わせだけです。利用者の位置は受け取りません。
+
+```sh
+cd relay && npm install
+npm test
+npm exec wrangler login
+npm exec wrangler secret put ODPT_TOKEN   # 「チャレンジ2026専用アクセストークン」
+npm run deploy
+```
+
+公開後の URL を `core/src/commonMain/kotlin/denten/Odpt.kt` の `RELAY` に書きます。
 
 ## ビルド
 

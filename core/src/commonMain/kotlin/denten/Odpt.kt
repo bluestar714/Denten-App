@@ -17,19 +17,20 @@ data class Nearby(val railway: Railway, val station: StationRef, val meters: Dou
 
 data class LineInfo(val abnormal: Boolean, val notice: Boolean, val text: String)
 
-/** 公共交通オープンデータセンターの API。通信は各 OS 側で行い、ここでは URL と解析だけを扱う。 */
+/** 公共交通オープンデータセンターのデータ。通信は各 OS 側で行い、ここでは URL と解析だけを扱う。 */
 object Odpt {
-    private const val BASE = "https://api-challenge.odpt.org/api/v4/"
-    const val OPERATOR = "odpt.Operator:JR-East"
+    /** 中継サーバー(relay/)。トークンはサーバーだけが持ち、アプリには入れない。 */
+    const val RELAY = ""
+    /** ODPT のデータを使える最終日 */
+    const val UNTIL = "2027-03-12"
 
-    // URL にはトークンが含まれるので、ログやエラー表示に出さないこと。
-    private fun url(type: String, query: String, token: String) = "$BASE$type?$query&acl:consumerKey=$token"
-    fun railwaysUrl(token: String) = url("odpt:Railway", "odpt:operator=$OPERATOR", token)
-    fun stationsUrl(token: String) = url("odpt:Station", "odpt:operator=$OPERATOR", token)
-    fun timetableUrl(stop: Stop, token: String) =
-        url("odpt:StationTimetable", "odpt:station=${stop.station}&odpt:railDirection=${stop.direction}", token)
-    fun trainsUrl(stop: Stop, token: String) = url("odpt:Train", "odpt:railway=${stop.railway}", token)
-    fun infoUrl(token: String) = url("odpt:TrainInformation", "odpt:operator=odpt.Operator:jre-is", token)
+    fun allowed(epochSec: Long) = odptAllowed(RELAY, UNTIL, epochSec)
+
+    val railwaysUrl get() = "$RELAY/v1/railways"
+    val stationsUrl get() = "$RELAY/v1/stations"
+    val infoUrl get() = "$RELAY/v1/info"
+    fun timetableUrl(stop: Stop) = "$RELAY/v1/timetable?station=${stop.station}&direction=${stop.direction}"
+    fun trainsUrl(stop: Stop) = "$RELAY/v1/trains?railway=${stop.railway}"
 
     private fun JsonElement?.str(): String = (this as? JsonPrimitive)?.contentOrNull ?: ""
     private fun JsonElement?.ja(): String = if (this is JsonObject) this["ja"].str() else str()
